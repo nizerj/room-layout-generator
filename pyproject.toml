@@ -1,0 +1,11 @@
+[project]
+name = "room-layout-generator"
+version = "0.1.0"
+description = "Architectural room design-brief parser, strip-slicing partitioner, constraint-audit scorer, and SVG viewer"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

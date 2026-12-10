@@ -1,0 +1,18 @@
+{
+  "name": "Compact One-Bedroom Apartment (56 m²)",
+  "boundary": [[0, 0], [8.0, 0], [8.0, 7.0], [0, 7.0]],
+  "doorOverlapMin": 0.85,
+  "rooms": [
+    { "id": "living", "label": "Living Room", "type": "living", "targetArea": 20.0, "exteriorWindow": true, "minWidth": 3.0 },
+    { "id": "kitchen", "label": "Kitchen", "type": "kitchen", "targetArea": 9.0, "exteriorWindow": true, "minWidth": 2.0 },
+    { "id": "bedroom", "label": "Bedroom", "type": "bedroom", "targetArea": 14.0, "exteriorWindow": true, "minWidth": 2.8 },
+    { "id": "bath", "label": "Bathroom", "type": "bathroom", "targetArea": 6.0, "exteriorWindow": false, "minWidth": 1.8 },
+    { "id": "hall", "label": "Entry Hall", "type": "hallway", "targetArea": 7.0, "exteriorWindow": false, "minWidth": 1.4 }
+  ],
+  "adjacencies": [
+    ["living", "kitchen"],
+    ["living", "hall"],
+    ["bedroom", "hall"],
+    ["bath", "hall"]
+  ]
+}

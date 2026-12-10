@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>room-layout-generator — Baseline Strip Partitioner</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #1e293b; border-bottom: 1px solid #334155; }
+    header h1 { margin: 0; font-size: 1.05rem; }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    select, button { padding: 6px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; cursor: pointer; }
+    button.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    main { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; padding: 14px; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .panel h2 { margin: 0; font-size: 0.92rem; }
+    #svg-container { width: 100%; min-height: 390px; background: #0b1120; border: 1px solid #334155; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #svg-container svg { width: 100%; height: 390px; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
+    .kpi .label { font-size: 0.72rem; color: #94a3b8; }
+    .kpi .val { font-size: 1rem; font-weight: 600; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 500; }
+    textarea { width: 100%; min-height: 220px; background: #0b1120; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; font-size: 0.78rem; }
+    #error-box { color: #fca5a5; font-size: 0.82rem; min-height: 1.1em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>room-layout-generator (v0.1 Strip-Slicing Baseline)</h1>
+    <div class="controls">
+      <label>Brief: <select id="fixture-select"></select></label>
+      <label>Orientation:
+        <select id="orientation-select">
+          <option value="auto">auto</option>
+          <option value="horizontal">horizontal</option>
+          <option value="vertical">vertical</option>
+        </select>
+      </label>
+      <button id="btn-generate" class="primary">Synthesize &amp; Audit</button>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Generated SVG Floor Plan</h2>
+      <div id="svg-container"></div>
+      <div class="summary" id="kpis"></div>
+    </section>
+    <section class="panel">
+      <h2>Constraint Audit &amp; Design Brief JSON</h2>
+      <div id="error-box"></div>
+      <table id="audit-table">
+        <thead>
+          <tr><th>Room</th><th>Target (m²)</th><th>Realized</th><th>Err %</th><th>Ext Win</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <textarea id="brief-editor" spellcheck="false"></textarea>
+    </section>
+  </main>
+  <script>
+    const fixtureSelect = document.getElementById('fixture-select');
+    const orientationSelect = document.getElementById('orientation-select');
+    const btnGenerate = document.getElementById('btn-generate');
+    const svgContainer = document.getElementById('svg-container');
+    const kpis = document.getElementById('kpis');
+    const auditBody = document.querySelector('#audit-table tbody');
+    const briefEditor = document.getElementById('brief-editor');
+    const errorBox = document.getElementById('error-box');
+
+    function renderResult(data) {
+      errorBox.textContent = '';
+      svgContainer.innerHTML = data.svg;
+      const a = data.audit;
+      kpis.innerHTML = [
+        ['Composite Score', `${a.compositeScore.toFixed(1)} / 100`],
+        ['Mean Area Err', `${a.meanAreaErrorPct.toFixed(1)}%`],
+        ['Adjacencies', `${a.adjacencySatisfied} / ${a.adjacencyTotal}`],
+        ['Exterior Win', `${a.exteriorSatisfied} / ${a.exteriorRequired}`],
+      ].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`).join('');
+
+      auditBody.innerHTML = a.rooms.map(r =>
+        `<tr><td>${r.label}</td><td>${r.targetArea.toFixed(1)}</td><td>${r.realizedArea.toFixed(1)}</td>` +
+        `<td>${r.areaErrorPct.toFixed(1)}%</td><td>${r.exteriorWindowRequired ? (r.exteriorWindowOk ? 'OK' : 'MISS') : '—'}</td></tr>`
+      ).join('');
+    }
+
+    async function loadFixture(name) {
+      const res = await fetch(`/api/fixtures/${encodeURIComponent(name)}`);
+      const data = await res.json();
+      briefEditor.value = JSON.stringify(data.brief, null, 2);
+      orientationSelect.value = 'auto';
+      renderResult(data);
+    }
+
+    async function generate() {
+      try {
+        const brief = JSON.parse(briefEditor.value);
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brief, orientation: orientationSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errorBox.textContent = data.error || 'Generation failed';
+          return;
+        }
+        renderResult(data);
+      } catch (err) {
+        errorBox.textContent = err.message;
+      }
+    }
+
+    async function init() {
+      const res = await fetch('/api/fixtures');
+      const { fixtures } = await res.json();
+      fixtureSelect.innerHTML = fixtures.map(f => `<option value="${f}">${f}</option>`).join('');
+      if (fixtures.length) await loadFixture(fixtures[0]);
+    }
+
+    fixtureSelect.addEventListener('change', e => loadFixture(e.target.value));
+    orientationSelect.addEventListener('change', generate);
+    btnGenerate.addEventListener('click', generate);
+    init();
+  </script>
+</body>
+</html>

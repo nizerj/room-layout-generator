@@ -1,0 +1,16 @@
+{
+  "name": "Open Studio Loft (42 m²)",
+  "boundary": [[0, 0], [7.0, 0], [7.0, 6.0], [0, 6.0]],
+  "doorOverlapMin": 0.8,
+  "rooms": [
+    { "id": "studio", "label": "Living & Sleep", "type": "living", "targetArea": 25.0, "exteriorWindow": true, "minWidth": 3.5 },
+    { "id": "kitchen", "label": "Kitchenette", "type": "kitchen", "targetArea": 8.0, "exteriorWindow": true, "minWidth": 1.8 },
+    { "id": "bath", "label": "Bathroom", "type": "bathroom", "targetArea": 5.0, "exteriorWindow": false, "minWidth": 1.7 },
+    { "id": "entry", "label": "Entry Vestibule", "type": "hallway", "targetArea": 4.0, "exteriorWindow": false, "minWidth": 1.3 }
+  ],
+  "adjacencies": [
+    ["studio", "kitchen"],
+    ["studio", "entry"],
+    ["bath", "entry"]
+  ]
+}

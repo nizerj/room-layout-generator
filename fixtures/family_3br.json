@@ -1,0 +1,24 @@
+{
+  "name": "Family Three-Bedroom Residence (110 m²)",
+  "boundary": [[0, 0], [12.5, 0], [12.5, 8.8], [0, 8.8]],
+  "doorOverlapMin": 0.85,
+  "rooms": [
+    { "id": "living", "label": "Living & Dining", "type": "living", "targetArea": 32.0, "exteriorWindow": true, "minWidth": 3.8 },
+    { "id": "kitchen", "label": "Kitchen", "type": "kitchen", "targetArea": 14.0, "exteriorWindow": true, "minWidth": 2.4 },
+    { "id": "bed1", "label": "Primary Bedroom", "type": "bedroom", "targetArea": 18.0, "exteriorWindow": true, "minWidth": 3.2 },
+    { "id": "bed2", "label": "Bedroom 2", "type": "bedroom", "targetArea": 13.0, "exteriorWindow": true, "minWidth": 2.6 },
+    { "id": "bed3", "label": "Bedroom 3", "type": "bedroom", "targetArea": 12.0, "exteriorWindow": true, "minWidth": 2.5 },
+    { "id": "bath1", "label": "En-suite Bath", "type": "bathroom", "targetArea": 6.0, "exteriorWindow": false, "minWidth": 1.8 },
+    { "id": "bath2", "label": "Main Bath", "type": "bathroom", "targetArea": 6.0, "exteriorWindow": false, "minWidth": 1.8 },
+    { "id": "corridor", "label": "Corridor", "type": "hallway", "targetArea": 9.0, "exteriorWindow": false, "minWidth": 1.3 }
+  ],
+  "adjacencies": [
+    ["living", "kitchen"],
+    ["living", "corridor"],
+    ["bed1", "bath1"],
+    ["bed1", "corridor"],
+    ["bed2", "corridor"],
+    ["bed3", "corridor"],
+    ["bath2", "corridor"]
+  ]
+}
