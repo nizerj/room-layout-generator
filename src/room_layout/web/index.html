@@ -17,7 +17,7 @@
     .panel h2 { margin: 0; font-size: 0.92rem; }
     #svg-container { width: 100%; min-height: 390px; background: #0b1120; border: 1px solid #334155; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     #svg-container svg { width: 100%; height: 390px; }
-    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     .kpi { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
     .kpi .label { font-size: 0.72rem; color: #94a3b8; }
     .kpi .val { font-size: 1rem; font-weight: 600; margin-top: 2px; }
@@ -30,15 +30,24 @@
 </head>
 <body>
   <header>
-    <h1>room-layout-generator (v0.1 Strip-Slicing Baseline)</h1>
+    <h1>room-layout-generator (BSP &amp; Strip Partitioner)</h1>
     <div class="controls">
       <label>Brief: <select id="fixture-select"></select></label>
+      <label>Solver:
+        <select id="solver-select">
+          <option value="bsp">bsp (squarified)</option>
+          <option value="strip_v0">strip_v0</option>
+        </select>
+      </label>
       <label>Orientation:
         <select id="orientation-select">
           <option value="auto">auto</option>
           <option value="horizontal">horizontal</option>
           <option value="vertical">vertical</option>
         </select>
+      </label>
+      <label>BSP Candidate:
+        <select id="candidate-select"></select>
       </label>
       <button id="btn-generate" class="primary">Synthesize &amp; Audit</button>
     </div>
@@ -63,33 +72,49 @@
   </main>
   <script>
     const fixtureSelect = document.getElementById('fixture-select');
+    const solverSelect = document.getElementById('solver-select');
     const orientationSelect = document.getElementById('orientation-select');
+    const candidateSelect = document.getElementById('candidate-select');
     const btnGenerate = document.getElementById('btn-generate');
     const svgContainer = document.getElementById('svg-container');
     const kpis = document.getElementById('kpis');
     const auditBody = document.querySelector('#audit-table tbody');
     const briefEditor = document.getElementById('brief-editor');
     const errorBox = document.getElementById('error-box');
+    let latestCandidates = [];
 
-    function renderResult(data) {
-      errorBox.textContent = '';
-      svgContainer.innerHTML = data.svg;
-      const a = data.audit;
+    function renderView(svg, audit) {
+      svgContainer.innerHTML = svg;
+      const reach = audit.reachability;
+      const reachText = reach
+        ? (reach.allReachable ? `All (${reach.reachableRooms.length})` : `${reach.reachableRooms.length} / ${reach.reachableRooms.length + reach.unreachableRooms.length}`)
+        : '—';
       kpis.innerHTML = [
-        ['Composite Score', `${a.compositeScore.toFixed(1)} / 100`],
-        ['Mean Area Err', `${a.meanAreaErrorPct.toFixed(1)}%`],
-        ['Adjacencies', `${a.adjacencySatisfied} / ${a.adjacencyTotal}`],
-        ['Exterior Win', `${a.exteriorSatisfied} / ${a.exteriorRequired}`],
+        ['Composite Score', `${audit.compositeScore.toFixed(1)} / 100`],
+        ['Mean Area Err', `${audit.meanAreaErrorPct.toFixed(1)}%`],
+        ['Adjacencies', `${audit.adjacencySatisfied} / ${audit.adjacencyTotal}`],
+        ['Exterior Win', `${audit.exteriorSatisfied} / ${audit.exteriorRequired}`],
+        ['Reachability', reachText],
       ].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`).join('');
 
-      auditBody.innerHTML = a.rooms.map(r =>
+      auditBody.innerHTML = audit.rooms.map(r =>
         `<tr><td>${r.label}</td><td>${r.targetArea.toFixed(1)}</td><td>${r.realizedArea.toFixed(1)}</td>` +
         `<td>${r.areaErrorPct.toFixed(1)}%</td><td>${r.exteriorWindowRequired ? (r.exteriorWindowOk ? 'OK' : 'MISS') : '—'}</td></tr>`
       ).join('');
     }
 
+    function renderResult(data) {
+      errorBox.textContent = '';
+      latestCandidates = Array.isArray(data.candidates) ? data.candidates : [];
+      candidateSelect.innerHTML = latestCandidates.map((c, idx) =>
+        `<option value="${idx}">#${c.rank} (score ${c.score.toFixed(1)}, AR ${c.meanAspectRatio.toFixed(2)})</option>`
+      ).join('');
+      renderView(data.svg, data.audit);
+    }
+
     async function loadFixture(name) {
-      const res = await fetch(`/api/fixtures/${encodeURIComponent(name)}`);
+      const solver = solverSelect.value;
+      const res = await fetch(`/api/fixtures/${encodeURIComponent(name)}?solver=${encodeURIComponent(solver)}`);
       const data = await res.json();
       briefEditor.value = JSON.stringify(data.brief, null, 2);
       orientationSelect.value = 'auto';
@@ -102,7 +127,11 @@
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ brief, orientation: orientationSelect.value }),
+          body: JSON.stringify({
+            brief,
+            solver: solverSelect.value,
+            orientation: orientationSelect.value,
+          }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -123,7 +152,13 @@
     }
 
     fixtureSelect.addEventListener('change', e => loadFixture(e.target.value));
+    solverSelect.addEventListener('change', generate);
     orientationSelect.addEventListener('change', generate);
+    candidateSelect.addEventListener('change', e => {
+      const idx = Number(e.target.value);
+      const cand = latestCandidates[idx];
+      if (cand) renderView(cand.svg, cand.audit);
+    });
     btnGenerate.addEventListener('click', generate);
     init();
   </script>

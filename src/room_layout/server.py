@@ -7,9 +7,10 @@ import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .brief import BriefValidationError, parse_brief
+from .bsp import generate_bsp_candidates, place_doorways
 from .partitioner import partition_strip_v0
 from .scorer import audit_layout
 from .svg_render import render_svg
@@ -26,15 +27,51 @@ def list_fixtures() -> list[str]:
     return sorted(p.name for p in FIXTURES_DIR.iterdir() if p.is_file() and p.suffix == ".json")
 
 
-def synthesize_payload(data: dict, orientation: str = "auto") -> dict:
+def synthesize_payload(
+    data: dict,
+    orientation: str = "auto",
+    solver: str = "strip_v0",
+    top_k: int = 5,
+    num_starts: int = 32,
+) -> dict:
+    if solver not in {"strip_v0", "strip", "bsp"}:
+        raise ValueError(f"Unsupported solver '{solver}'.")
+    if top_k <= 0:
+        raise ValueError("topK must be positive.")
+    if num_starts <= 0:
+        raise ValueError("numStarts must be positive.")
+
     brief = parse_brief(data)
-    layout = partition_strip_v0(brief, orientation=orientation)  # type: ignore[arg-type]
-    audit = audit_layout(brief, layout)
-    svg = render_svg(brief, layout, audit)
+    bsp_candidates = generate_bsp_candidates(brief, top_k=top_k, num_starts=num_starts)
+    serialized_candidates = [
+        {
+            **cand.to_dict(),
+            "svg": render_svg(brief, cand.layout, cand.audit, doorways=cand.doorways),
+        }
+        for cand in bsp_candidates
+    ]
+
+    if solver == "bsp":
+        best = bsp_candidates[0]
+        layout = best.layout
+        doorways = best.doorways
+        audit = best.audit
+        svg = serialized_candidates[0]["svg"]
+        solver_used = "bsp"
+    else:
+        layout = partition_strip_v0(brief, orientation=orientation)  # type: ignore[arg-type]
+        doorways = place_doorways(brief, layout, connect_unreachable=True)
+        audit = audit_layout(brief, layout, doorways=doorways)
+        svg = render_svg(brief, layout, audit, doorways=doorways)
+        solver_used = "strip_v0"
+
     return {
+        "solver": solver_used,
         "orientation": layout.orientation_used,
         "stripCount": layout.strip_count,
         "audit": audit.to_dict(),
+        "reachability": audit.reachability.to_dict() if audit.reachability else None,
+        "doorways": [d.to_dict() for d in doorways],
         "svg": svg,
         "rooms": [
             {
@@ -47,6 +84,7 @@ def synthesize_payload(data: dict, orientation: str = "auto") -> dict:
             }
             for p in layout.placed_rooms
         ],
+        "candidates": serialized_candidates,
     }
 
 
@@ -87,8 +125,21 @@ class RoomLayoutHandler(BaseHTTPRequestHandler):
             if not fpath.is_file() or fpath.suffix != ".json":
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Fixture '{name}' not found."})
                 return
-            brief_data = json.loads(fpath.read_text(encoding="utf-8"))
-            result = synthesize_payload(brief_data, orientation="auto")
+            query = parse_qs(parsed.query)
+            try:
+                solver = query.get("solver", ["strip_v0"])[0]
+                orientation = query.get("orientation", ["auto"])[0]
+                top_k = int(query.get("topK", ["5"])[0])
+                brief_data = json.loads(fpath.read_text(encoding="utf-8"))
+                result = synthesize_payload(
+                    brief_data,
+                    orientation=orientation,
+                    solver=solver,
+                    top_k=top_k,
+                )
+            except (ValueError, BriefValidationError) as exc:
+                self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+                return
             self._send_json(HTTPStatus.OK, {"brief": brief_data, **result})
             return
 
@@ -104,11 +155,22 @@ class RoomLayoutHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length).decode("utf-8")
         try:
             body = json.loads(raw)
+            if not isinstance(body, dict):
+                raise BriefValidationError("Request body must be a JSON object.")
             brief_data = body.get("brief", body)
             orientation = body.get("orientation", "auto")
-            result = synthesize_payload(brief_data, orientation=orientation)
+            solver = body.get("solver", "strip_v0")
+            top_k = int(body.get("topK", 5))
+            num_starts = int(body.get("numStarts", 32))
+            result = synthesize_payload(
+                brief_data,
+                orientation=orientation,
+                solver=solver,
+                top_k=top_k,
+                num_starts=num_starts,
+            )
             self._send_json(HTTPStatus.OK, result)
-        except (json.JSONDecodeError, BriefValidationError, ValueError) as exc:
+        except (json.JSONDecodeError, BriefValidationError, ValueError, TypeError) as exc:
             self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
 
 

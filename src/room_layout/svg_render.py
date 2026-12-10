@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from html import escape
+from typing import Sequence
 
 from .brief import DesignBrief
 from .partitioner import LayoutResult
-from .scorer import AuditReport
+from .scorer import AuditReport, Doorway
 
 TYPE_FILLS = {
     "living": "#1e3a5f",
@@ -25,6 +26,7 @@ def render_svg(
     brief: DesignBrief,
     layout: LayoutResult,
     audit: AuditReport | None = None,
+    doorways: Sequence[Doorway] | None = None,
 ) -> str:
     """Render a DesignBrief and LayoutResult as a standalone architectural SVG."""
     min_x, min_y, max_x, max_y = brief.bounding_box
@@ -51,6 +53,18 @@ def render_svg(
     parts.append(
         f'<polygon points="{bpts}" fill="none" stroke="#f8fafc" stroke-width="0.14" stroke-linejoin="miter" />'
     )
+
+    # Doorway connectors along shared walls
+    if doorways:
+        for door in doorways:
+            parts.append(
+                f'<line x1="{door.x0:.4f}" y1="{door.y0:.4f}" x2="{door.x1:.4f}" y2="{door.y1:.4f}" '
+                f'stroke="#0b1120" stroke-width="0.12" stroke-linecap="butt" />'
+            )
+            parts.append(
+                f'<line x1="{door.x0:.4f}" y1="{door.y0:.4f}" x2="{door.x1:.4f}" y2="{door.y1:.4f}" '
+                f'stroke="#f59e0b" stroke-width="0.065" stroke-linecap="round" />'
+            )
 
     # Adjacency link overlays
     placed_map = layout.by_id()
