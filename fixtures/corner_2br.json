@@ -1,0 +1,22 @@
+{
+  "name": "Corner Two-Bedroom Apartment (80 m²)",
+  "boundary": [[0, 0], [10.0, 0], [10.0, 8.0], [0, 8.0]],
+  "doorOverlapMin": 0.85,
+  "rooms": [
+    { "id": "living", "label": "Living & Dining", "type": "living", "targetArea": 24.0, "exteriorWindow": true, "minWidth": 3.4 },
+    { "id": "kitchen", "label": "Corner Kitchen", "type": "kitchen", "targetArea": 10.0, "exteriorWindow": true, "minWidth": 2.2 },
+    { "id": "bed1", "label": "Primary Bedroom", "type": "bedroom", "targetArea": 15.0, "exteriorWindow": true, "minWidth": 3.0 },
+    { "id": "bed2", "label": "Second Bedroom", "type": "bedroom", "targetArea": 12.0, "exteriorWindow": true, "minWidth": 2.6 },
+    { "id": "bath1", "label": "En-suite Bath", "type": "bathroom", "targetArea": 5.5, "exteriorWindow": false, "minWidth": 1.7 },
+    { "id": "bath2", "label": "Guest Bath", "type": "bathroom", "targetArea": 5.0, "exteriorWindow": false, "minWidth": 1.6 },
+    { "id": "hall", "label": "Entry Hall", "type": "hallway", "targetArea": 8.5, "exteriorWindow": false, "minWidth": 1.4 }
+  ],
+  "adjacencies": [
+    ["living", "kitchen"],
+    ["living", "hall"],
+    ["bed1", "hall"],
+    ["bed1", "bath1"],
+    ["bed2", "hall"],
+    ["bath2", "hall"]
+  ]
+}

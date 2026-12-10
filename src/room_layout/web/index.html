@@ -3,163 +3,2120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>room-layout-generator — Baseline Strip Partitioner</title>
+  <title>room-layout-generator — Architectural CAD Studio</title>
   <style>
+    :root {
+      --bg-canvas: #070d19;
+      --bg-shell: #0b1324;
+      --bg-panel: #0f172a;
+      --bg-card: #162033;
+      --bg-input: #0a1120;
+      --border: #25344d;
+      --border-strong: #384d6f;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #1e293b; border-bottom: 1px solid #334155; }
-    header h1 { margin: 0; font-size: 1.05rem; }
-    .controls { display: flex; gap: 10px; align-items: center; }
-    select, button { padding: 6px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; cursor: pointer; }
-    button.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
-    main { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; padding: 14px; }
-    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .panel h2 { margin: 0; font-size: 0.92rem; }
-    #svg-container { width: 100%; min-height: 390px; background: #0b1120; border: 1px solid #334155; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    #svg-container svg { width: 100%; height: 390px; }
-    .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    .kpi { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
-    .kpi .label { font-size: 0.72rem; color: #94a3b8; }
-    .kpi .val { font-size: 1rem; font-weight: 600; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; font-weight: 500; }
-    textarea { width: 100%; min-height: 220px; background: #0b1120; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; font-size: 0.78rem; }
-    #error-box { color: #fca5a5; font-size: 0.82rem; min-height: 1.1em; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    /* Top CAD Studio Header */
+    .studio-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 16px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #0c2647, #163b66);
+      border: 1px solid #2b598a;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ctrl-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    select, input[type="text"], input[type="number"], button {
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 9px;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    select:focus, input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    select:disabled, button:disabled, input:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-weight: 550;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #132038;
+    }
+
+    button.primary {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 6px 13px;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-dim);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+
+    button.ghost.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--accent);
+    }
+
+    button.danger-icon {
+      padding: 3px 7px;
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    button.danger-icon:hover:not(:disabled) {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    /* Main Split-Pane Workspace */
+    .studio-main {
+      display: grid;
+      grid-template-columns: minmax(360px, 440px) 1fr;
+      gap: 12px;
+      padding: 12px;
+      min-height: calc(100vh - 54px);
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .left-pane {
+      max-height: calc(100vh - 78px);
+      overflow-y: auto;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    .right-pane {
+      gap: 12px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      color: var(--text);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-radius: 5px;
+    }
+
+    .segmented button.active {
+      background: #1d2d47;
+      color: var(--text);
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: end;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .field-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .field-col label {
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .dim-inputs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dim-inputs input {
+      width: 62px;
+      font-family: var(--font-mono);
+      text-align: right;
+      padding: 5px 6px;
+    }
+
+    .dim-x {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .area-balance {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    .area-balance .badge-ok { color: var(--green); }
+    .area-balance .badge-warn { color: var(--amber); }
+
+    #error-box {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 0.79rem;
+      font-family: var(--font-mono);
+    }
+
+    #error-box.visible { display: block; }
+
+    #status-box {
+      display: none;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+
+    #status-box.visible { display: block; }
+
+    #audit-warning-box {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      font-size: 0.79rem;
+      line-height: 1.45;
+    }
+
+    #audit-warning-box.visible { display: block; }
+
+    /* Top-4 Candidate Strip */
+    .candidate-strip-panel {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .candidate-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .candidate-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .candidate-card:hover {
+      border-color: var(--accent);
+      background: #1a2740;
+    }
+
+    .candidate-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+      background: #172742;
+    }
+
+    .candidate-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .candidate-thumb svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .candidate-thumb svg [data-layer="dimensions"],
+    .candidate-thumb svg [data-layer="chrome"],
+    .candidate-thumb svg [data-layer="labels"] {
+      display: none;
+    }
+
+    .candidate-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .candidate-rank {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .candidate-score {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .candidate-sub {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Room Program Cards */
+    .rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .room-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .room-card-top {
+      display: grid;
+      grid-template-columns: 12px 1fr auto auto;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .room-swatch {
+      width: 12px;
+      height: 24px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .room-card-top input.room-label {
+      width: 100%;
+      min-width: 0;
+      padding: 5px 8px;
+      font-weight: 550;
+    }
+
+    .room-card-top select.room-type {
+      padding: 5px 6px;
+      font-size: 0.75rem;
+    }
+
+    .room-card-mid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      min-width: 80px;
+    }
+
+    .area-num-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .area-num-wrap input[type="number"] {
+      width: 64px;
+      text-align: right;
+      font-family: var(--font-mono);
+      padding: 4px 6px;
+    }
+
+    .room-card-bot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(37, 52, 77, 0.7);
+      padding-top: 6px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+    }
+
+    .check-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .minw-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .minw-wrap input {
+      width: 54px;
+      padding: 3px 5px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    /* Adjacency Chips */
+    .adj-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .adj-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .adj-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      font-size: 0.73rem;
+      color: var(--text);
+    }
+
+    .adj-chip.ok { border-color: rgba(34, 197, 94, 0.5); }
+    .adj-chip.miss { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+
+    .adj-chip button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0 2px;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .adj-chip button:hover {
+      background: transparent;
+      color: #fca5a5;
+    }
+
+    .adj-add-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .adj-add-row select {
+      min-width: 0;
+      padding: 4px 6px;
+      font-size: 0.75rem;
+    }
+
+    /* Raw JSON Panel */
+    .json-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .json-wrap.visible { display: flex; }
+    .program-wrap.hidden { display: none; }
+
+    textarea#brief-editor {
+      width: 100%;
+      min-height: 330px;
+      resize: vertical;
+      background: var(--bg-canvas);
+      color: #cbd5e1;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+
+    .json-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* Per-Room Audit Table */
+    .audit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--text-dim);
+      font-weight: 550;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .pill-ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .pill-miss { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .pill-na { color: var(--text-muted); }
+
+    /* Live KPI Constraint Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .kpi-card.status-good { border-top-color: var(--green); }
+    .kpi-card.status-warn { border-top-color: var(--amber); }
+    .kpi-card.status-bad { border-top-color: var(--red); }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.22rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Interactive CAD Viewport */
+    .viewport-panel {
+      flex: 1;
+      padding: 10px 12px;
+      gap: 10px;
+      min-height: 500px;
+    }
+
+    .viewport-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    #svg-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 430px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #svg-container.panning {
+      cursor: grabbing;
+    }
+
+    #svg-container svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viewport-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      padding-top: 2px;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch-line {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .viewport-hint {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    /* Tablet Breakpoint */
+    @media (max-width: 1023px) {
+      .studio-main {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .left-pane {
+        max-height: none;
+        overflow-y: visible;
+        order: 2;
+      }
+
+      .right-pane {
+        order: 1;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .viewport-panel {
+        min-height: 460px;
+      }
+
+      #svg-container {
+        min-height: 380px;
+        height: 52vh;
+      }
+    }
+
+    /* Mobile Breakpoint */
+    @media (max-width: 640px) {
+      .studio-header {
+        padding: 10px 12px;
+      }
+
+      .header-controls {
+        width: 100%;
+      }
+
+      .ctrl-field {
+        flex: 1 1 130px;
+        justify-content: space-between;
+      }
+
+      .ctrl-field select {
+        max-width: 155px;
+      }
+
+      button#btn-generate {
+        width: 100%;
+      }
+
+      .studio-main {
+        padding: 8px;
+        gap: 10px;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .candidate-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .kpi-card:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .meta-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .room-card-top {
+        grid-template-columns: 10px 1fr auto;
+      }
+
+      .room-card-top select.room-type {
+        grid-column: 2 / 4;
+      }
+
+      .adj-add-row {
+        grid-template-columns: 1fr;
+      }
+
+      .adj-add-row span {
+        display: none;
+      }
+
+      .viewport-panel {
+        min-height: 360px;
+      }
+
+      #svg-container {
+        min-height: 300px;
+        height: 46vh;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>room-layout-generator (BSP &amp; Strip Partitioner)</h1>
-    <div class="controls">
-      <label>Brief: <select id="fixture-select"></select></label>
-      <label>Solver:
+  <header class="studio-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1.5" y="1.5" width="13" height="13" stroke="#38bdf8" stroke-width="1.4" />
+          <line x1="9" y1="1.5" x2="9" y2="14.5" stroke="#94a3b8" stroke-width="1.2" />
+          <line x1="1.5" y1="8.5" x2="9" y2="8.5" stroke="#94a3b8" stroke-width="1.2" />
+          <path d="M 9 5.5 A 2.5 2.5 0 0 1 11.5 8" stroke="#f59e0b" stroke-width="1.2" />
+        </svg>
+      </div>
+      <h1>room-layout-generator</h1>
+      <span class="brand-tag">CAD Studio</span>
+    </div>
+    <div class="header-controls">
+      <label class="ctrl-field">
+        Brief
+        <select id="fixture-select"></select>
+      </label>
+      <label class="ctrl-field">
+        Solver
         <select id="solver-select">
           <option value="bsp">bsp (squarified)</option>
-          <option value="strip_v0">strip_v0</option>
+          <option value="strip">strip (slicer)</option>
         </select>
       </label>
-      <label>Orientation:
+      <label class="ctrl-field">
+        Strip Axis
         <select id="orientation-select">
           <option value="auto">auto</option>
           <option value="horizontal">horizontal</option>
           <option value="vertical">vertical</option>
         </select>
       </label>
-      <label>BSP Candidate:
+      <label class="ctrl-field">
+        Candidate
         <select id="candidate-select"></select>
       </label>
       <button id="btn-generate" class="primary">Synthesize &amp; Audit</button>
     </div>
   </header>
-  <main>
-    <section class="panel">
-      <h2>Generated SVG Floor Plan</h2>
-      <div id="svg-container"></div>
-      <div class="summary" id="kpis"></div>
-    </section>
-    <section class="panel">
-      <h2>Constraint Audit &amp; Design Brief JSON</h2>
-      <div id="error-box"></div>
-      <table id="audit-table">
-        <thead>
-          <tr><th>Room</th><th>Target (m²)</th><th>Realized</th><th>Err %</th><th>Ext Win</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <textarea id="brief-editor" spellcheck="false"></textarea>
+
+  <main class="studio-main">
+    <!-- Left Column: Room-Program Editor & Audit -->
+    <aside class="panel left-pane">
+      <div class="section-head">
+        <h2>Room-Program Editor</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button id="btn-save-brief" type="button" title="Save edited brief to fixtures/user_*.json">Save Brief</button>
+          <div class="segmented" role="tablist" aria-label="Editor mode">
+            <button id="tab-program" class="active" type="button">Program</button>
+            <button id="tab-json" type="button">Raw JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="error-box" role="alert"></div>
+      <div id="status-box" role="status"></div>
+
+      <div id="program-wrap" class="program-wrap" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="meta-strip">
+          <div class="field-col">
+            <label for="brief-name">Project Name</label>
+            <input id="brief-name" type="text" placeholder="Design Brief Name" />
+          </div>
+          <div class="field-col" id="footprint-dims-wrap">
+            <label>Footprint (m)</label>
+            <div class="dim-inputs">
+              <input id="footprint-w" type="number" min="2" max="100" step="0.5" title="Width (m)" />
+              <span class="dim-x">&times;</span>
+              <input id="footprint-h" type="number" min="2" max="100" step="0.5" title="Height (m)" />
+            </div>
+          </div>
+          <div class="field-col" id="polygon-badge-wrap" style="display:none;">
+            <label>Footprint</label>
+            <span class="pill pill-na" id="polygon-badge">Polygon</span>
+          </div>
+        </div>
+
+        <div class="area-balance">
+          <span>Target vs Boundary Area</span>
+          <span id="area-balance-val">—</span>
+        </div>
+
+        <div class="section-head">
+          <h2 id="rooms-count-heading">Rooms</h2>
+          <button id="btn-add-room" type="button">+ Add Room</button>
+        </div>
+
+        <div id="rooms-list" class="rooms-list"></div>
+
+        <div class="adj-box">
+          <div class="section-head">
+            <h2>Required Adjacencies</h2>
+          </div>
+          <div id="adj-chips" class="adj-chips"></div>
+          <div class="adj-add-row">
+            <select id="adj-a" aria-label="First room"></select>
+            <span style="color:var(--text-muted);font-size:0.75rem;">&harr;</span>
+            <select id="adj-b" aria-label="Second room"></select>
+            <button id="btn-add-adj" type="button">+ Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="json-wrap" class="json-wrap">
+        <textarea id="brief-editor" spellcheck="false" aria-label="Design Brief JSON"></textarea>
+        <div class="json-actions">
+          <button id="btn-format-json" type="button">Format JSON</button>
+          <button id="btn-apply-json" class="primary" type="button">Apply &amp; Synthesize</button>
+        </div>
+      </div>
+
+      <div class="audit-card">
+        <div class="section-head">
+          <h2>Per-Room Constraint Audit</h2>
+        </div>
+        <div class="table-scroll">
+          <table id="audit-table">
+            <thead>
+              <tr>
+                <th>Room</th>
+                <th style="text-align:right;">Target</th>
+                <th style="text-align:right;">Actual</th>
+                <th style="text-align:right;">Err %</th>
+                <th>Win</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: KPI Cards & Interactive CAD Viewport -->
+    <section class="right-pane">
+      <div class="kpi-grid" id="kpis"></div>
+      <div id="audit-warning-box" role="status"></div>
+
+      <div class="panel viewport-panel">
+        <div class="viewport-toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Overlays</span>
+            <button id="toggle-dimensions" class="ghost active" type="button" aria-pressed="true">Dimensions</button>
+            <button id="toggle-adjacency" class="ghost active" type="button" aria-pressed="true">Adjacency Links</button>
+            <button id="toggle-labels" class="ghost active" type="button" aria-pressed="true">Labels</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btn-zoom-out" class="ghost" type="button" title="Zoom out">&minus;</button>
+            <span id="zoom-readout" class="zoom-readout">100%</span>
+            <button id="btn-zoom-in" class="ghost" type="button" title="Zoom in">+</button>
+            <button id="btn-fit" class="ghost" type="button" title="Fit floor plan to viewport">Fit View</button>
+            <button id="btn-export-svg" class="ghost" type="button" title="Download SVG file">Download SVG</button>
+            <button id="btn-export-json" class="ghost" type="button" title="Download brief, layout, and audit JSON">Download JSON</button>
+          </div>
+        </div>
+
+        <div id="svg-container" title="Scroll to zoom, drag to pan, double-click to fit view"></div>
+
+        <div class="viewport-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="swatch-line" style="background:#f59e0b;"></span>Required Door</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#2dd4bf;"></span>Circulation Door</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#38bdf8;"></span>Exterior Window</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#22c55e;"></span>Adjacency OK</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#ef4444;"></span>Adjacency Miss</span>
+          </div>
+          <span class="viewport-hint">Wheel: zoom &middot; Drag: pan &middot; Dbl-click: reset</span>
+        </div>
+      </div>
+
+      <div class="panel candidate-strip-panel" id="candidate-strip-panel">
+        <div class="section-head">
+          <h2>Top Candidates</h2>
+          <span class="viewport-hint" id="candidate-strip-hint">Click a thumbnail to load into the main viewport</span>
+        </div>
+        <div id="candidate-strip" class="candidate-strip"></div>
+      </div>
     </section>
   </main>
+
   <script>
+    const ROOM_TYPES = [
+      'living', 'kitchen', 'bedroom', 'bathroom',
+      'hallway', 'dining', 'study', 'utility', 'generic'
+    ];
+
+    const TYPE_SWATCHES = {
+      living: '#2563eb',
+      kitchen: '#d97706',
+      bedroom: '#6366f1',
+      bathroom: '#14b8a6',
+      hallway: '#64748b',
+      dining: '#a855f7',
+      study: '#06b6d4',
+      utility: '#78716c',
+      generic: '#475569',
+    };
+
     const fixtureSelect = document.getElementById('fixture-select');
     const solverSelect = document.getElementById('solver-select');
     const orientationSelect = document.getElementById('orientation-select');
     const candidateSelect = document.getElementById('candidate-select');
     const btnGenerate = document.getElementById('btn-generate');
-    const svgContainer = document.getElementById('svg-container');
-    const kpis = document.getElementById('kpis');
-    const auditBody = document.querySelector('#audit-table tbody');
+
+    const tabProgram = document.getElementById('tab-program');
+    const tabJson = document.getElementById('tab-json');
+    const programWrap = document.getElementById('program-wrap');
+    const jsonWrap = document.getElementById('json-wrap');
     const briefEditor = document.getElementById('brief-editor');
+    const btnFormatJson = document.getElementById('btn-format-json');
+    const btnApplyJson = document.getElementById('btn-apply-json');
+
+    const briefNameInput = document.getElementById('brief-name');
+    const footprintDimsWrap = document.getElementById('footprint-dims-wrap');
+    const polygonBadgeWrap = document.getElementById('polygon-badge-wrap');
+    const polygonBadge = document.getElementById('polygon-badge');
+    const footprintWInput = document.getElementById('footprint-w');
+    const footprintHInput = document.getElementById('footprint-h');
+    const areaBalanceVal = document.getElementById('area-balance-val');
+    const roomsCountHeading = document.getElementById('rooms-count-heading');
+    const roomsListEl = document.getElementById('rooms-list');
+    const btnAddRoom = document.getElementById('btn-add-room');
+    const adjChipsEl = document.getElementById('adj-chips');
+    const adjASelect = document.getElementById('adj-a');
+    const adjBSelect = document.getElementById('adj-b');
+    const btnAddAdj = document.getElementById('btn-add-adj');
+
     const errorBox = document.getElementById('error-box');
+    const statusBox = document.getElementById('status-box');
+    const auditWarningBox = document.getElementById('audit-warning-box');
+    const btnSaveBrief = document.getElementById('btn-save-brief');
+    const candidateStripEl = document.getElementById('candidate-strip');
+    const auditBody = document.querySelector('#audit-table tbody');
+    const kpisEl = document.getElementById('kpis');
+    const svgContainer = document.getElementById('svg-container');
+    const zoomReadout = document.getElementById('zoom-readout');
+    const btnZoomIn = document.getElementById('btn-zoom-in');
+    const btnZoomOut = document.getElementById('btn-zoom-out');
+    const btnFit = document.getElementById('btn-fit');
+    const btnExportSvg = document.getElementById('btn-export-svg');
+    const btnExportJson = document.getElementById('btn-export-json');
+
+    const overlayButtons = {
+      dimensions: document.getElementById('toggle-dimensions'),
+      adjacency: document.getElementById('toggle-adjacency'),
+      labels: document.getElementById('toggle-labels'),
+    };
+
+    const overlays = {
+      dimensions: true,
+      adjacency: true,
+      labels: true,
+    };
+
+    let currentBrief = null;
     let latestCandidates = [];
+    let latestAudit = null;
+    let latestSvgRaw = '';
+    let latestLayout = null;
+    let activeCandidateIdx = -1;
+    let editorMode = 'program';
+    let debounceTimer = null;
 
-    function renderView(svg, audit) {
-      svgContainer.innerHTML = svg;
-      const reach = audit.reachability;
-      const reachText = reach
-        ? (reach.allReachable ? `All (${reach.reachableRooms.length})` : `${reach.reachableRooms.length} / ${reach.reachableRooms.length + reach.unreachableRooms.length}`)
-        : '—';
-      kpis.innerHTML = [
-        ['Composite Score', `${audit.compositeScore.toFixed(1)} / 100`],
-        ['Mean Area Err', `${audit.meanAreaErrorPct.toFixed(1)}%`],
-        ['Adjacencies', `${audit.adjacencySatisfied} / ${audit.adjacencyTotal}`],
-        ['Exterior Win', `${audit.exteriorSatisfied} / ${audit.exteriorRequired}`],
-        ['Reachability', reachText],
-      ].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`).join('');
+    let baseViewBox = null;
+    let currentViewBox = null;
+    let panState = null;
 
-      auditBody.innerHTML = audit.rooms.map(r =>
-        `<tr><td>${r.label}</td><td>${r.targetArea.toFixed(1)}</td><td>${r.realizedArea.toFixed(1)}</td>` +
-        `<td>${r.areaErrorPct.toFixed(1)}%</td><td>${r.exteriorWindowRequired ? (r.exteriorWindowOk ? 'OK' : 'MISS') : '—'}</td></tr>`
-      ).join('');
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function renderResult(data) {
-      errorBox.textContent = '';
-      latestCandidates = Array.isArray(data.candidates) ? data.candidates : [];
+    function showError(msg) {
+      if (!msg) {
+        errorBox.textContent = '';
+        errorBox.classList.remove('visible');
+        return;
+      }
+      statusBox.textContent = '';
+      statusBox.classList.remove('visible');
+      errorBox.textContent = msg;
+      errorBox.classList.add('visible');
+    }
+
+    function showStatus(msg) {
+      if (!msg) {
+        statusBox.textContent = '';
+        statusBox.classList.remove('visible');
+        return;
+      }
+      statusBox.textContent = msg;
+      statusBox.classList.add('visible');
+    }
+
+    function renderAuditWarnings(audit) {
+      const warnings = (audit && Array.isArray(audit.warnings)) ? audit.warnings : [];
+      if (!warnings.length) {
+        auditWarningBox.textContent = '';
+        auditWarningBox.classList.remove('visible');
+        return;
+      }
+      auditWarningBox.innerHTML = warnings
+        .map(w => `<div><strong>Audit Flag:</strong> ${escapeHtml(w)}</div>`)
+        .join('');
+      auditWarningBox.classList.add('visible');
+    }
+
+    function scopeThumbnailSvg(svgMarkup, idx) {
+      const prefix = `thumb-${idx}-`;
+      return svgMarkup
+        .replace(/id="(cad-grid-minor|cad-grid-major|wet-hatch)"/g, `id="${prefix}$1"`)
+        .replace(/url\(#(cad-grid-minor|cad-grid-major|wet-hatch)\)/g, `url(#${prefix}$1)`);
+    }
+
+    function renderCandidateStrip() {
+      const top = latestCandidates.slice(0, 4);
+      if (!top.length) {
+        candidateStripEl.innerHTML = '<div style="color:var(--text-muted);font-size:0.76rem;">No candidates available.</div>';
+        return;
+      }
+      candidateStripEl.innerHTML = top.map((cand, idx) => {
+        const isActive = idx === activeCandidateIdx;
+        const adj = cand.audit ? `${cand.audit.adjacencySatisfied}/${cand.audit.adjacencyTotal} adj` : '';
+        const err = cand.audit ? `${cand.audit.meanAreaErrorPct.toFixed(1)}% err` : '';
+        return `
+          <button type="button" class="candidate-card ${isActive ? 'active' : ''}" data-cand-idx="${idx}" aria-pressed="${isActive}">
+            <div class="candidate-thumb">${scopeThumbnailSvg(cand.svg || '', idx)}</div>
+            <div class="candidate-meta">
+              <span class="candidate-rank">#${cand.rank}</span>
+              <span class="candidate-score">${cand.score.toFixed(1)} pts</span>
+            </div>
+            <div class="candidate-sub">AR ${cand.meanAspectRatio.toFixed(2)} &middot; ${adj} &middot; ${err}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCandidate(idx, preserveZoom = true) {
+      const cand = latestCandidates[idx];
+      if (!cand) return;
+      activeCandidateIdx = idx;
+      candidateSelect.value = String(idx);
+      latestLayout = {
+        solver: 'bsp',
+        orientation: cand.orientation || 'bsp',
+        candidateRank: cand.rank,
+        score: cand.score,
+        rooms: cand.rooms || [],
+        doorways: cand.doorways || [],
+      };
+      renderView(cand.svg, cand.audit, { preserveZoom, candidateMeta: cand });
+      renderCandidateStrip();
+    }
+
+    function polygonArea(pts) {
+      if (!Array.isArray(pts) || pts.length < 3) return 0;
+      let sum = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i];
+        const [x2, y2] = pts[(i + 1) % pts.length];
+        sum += x1 * y2 - x2 * y1;
+      }
+      return Math.abs(0.5 * sum);
+    }
+
+    function detectAxisRect(boundary) {
+      if (!Array.isArray(boundary) || boundary.length !== 4) return null;
+      const xs = boundary.map(p => Number(p[0]));
+      const ys = boundary.map(p => Number(p[1]));
+      const ux = [...new Set(xs.map(v => Number(v.toFixed(4))))];
+      const uy = [...new Set(ys.map(v => Number(v.toFixed(4))))];
+      if (ux.length !== 2 || uy.length !== 2) return null;
+      const minX = Math.min(...ux);
+      const maxX = Math.max(...ux);
+      const minY = Math.min(...uy);
+      const maxY = Math.max(...uy);
+      return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+    }
+
+    function syncSolverControls() {
+      const isBsp = solverSelect.value === 'bsp';
+      orientationSelect.disabled = isBsp;
+      candidateSelect.disabled = !isBsp || latestCandidates.length === 0;
+    }
+
+    function syncJsonFromBrief() {
+      if (currentBrief) {
+        briefEditor.value = JSON.stringify(currentBrief, null, 2);
+      }
+    }
+
+    function updateAreaBalance() {
+      if (!currentBrief) return;
+      const targetSum = (currentBrief.rooms || []).reduce((acc, r) => acc + (Number(r.targetArea) || 0), 0);
+      const boundArea = polygonArea(currentBrief.boundary);
+      const pct = boundArea > 0 ? (targetSum / boundArea) * 100 : 0;
+      const diff = Math.abs(pct - 100);
+      const cls = diff <= 5 ? 'badge-ok' : 'badge-warn';
+      areaBalanceVal.innerHTML = `<span class="${cls}">${targetSum.toFixed(1)} / ${boundArea.toFixed(1)} m&sup2; (${pct.toFixed(0)}%)</span>`;
+    }
+
+    function renderProgramEditor() {
+      if (!currentBrief) return;
+      briefNameInput.value = currentBrief.name || '';
+
+      const rect = detectAxisRect(currentBrief.boundary);
+      if (rect) {
+        footprintDimsWrap.style.display = '';
+        polygonBadgeWrap.style.display = 'none';
+        footprintWInput.value = Number(rect.width.toFixed(2));
+        footprintHInput.value = Number(rect.height.toFixed(2));
+      } else {
+        footprintDimsWrap.style.display = 'none';
+        polygonBadgeWrap.style.display = '';
+        polygonBadge.textContent = `${(currentBrief.boundary || []).length} pts`;
+      }
+
+      updateAreaBalance();
+      const rooms = currentBrief.rooms || [];
+      roomsCountHeading.textContent = `Rooms (${rooms.length})`;
+
+      roomsListEl.innerHTML = rooms.map((room, idx) => {
+        const area = Number(room.targetArea) || 1;
+        const sliderMax = Math.max(50, Math.ceil(area * 1.4));
+        const minWidth = room.minWidth != null ? Number(room.minWidth) : 1.5;
+        const swatch = TYPE_SWATCHES[room.type] || TYPE_SWATCHES.generic;
+        const typeOpts = ROOM_TYPES.map(t =>
+          `<option value="${t}" ${room.type === t ? 'selected' : ''}>${t}</option>`
+        ).join('');
+
+        return `
+          <div class="room-card" data-idx="${idx}">
+            <div class="room-card-top">
+              <span class="room-swatch" style="background:${swatch};"></span>
+              <input class="room-label" type="text" value="${escapeHtml(room.label || room.id)}" data-field="label" aria-label="Room label" />
+              <select class="room-type" data-field="type" aria-label="Room type">${typeOpts}</select>
+              <button class="danger-icon" type="button" data-action="remove" title="Remove room" ${rooms.length <= 1 ? 'disabled' : ''}>&times;</button>
+            </div>
+            <div class="room-card-mid">
+              <div class="slider-wrap">
+                <input type="range" min="1" max="${sliderMax}" step="0.5" value="${area}" data-field="area-range" aria-label="Target area slider" />
+              </div>
+              <div class="area-num-wrap">
+                <input type="number" min="0.5" max="500" step="0.5" value="${area}" data-field="area-num" aria-label="Target area m²" />
+                <span>m&sup2;</span>
+              </div>
+            </div>
+            <div class="room-card-bot">
+              <label class="check-label">
+                <input type="checkbox" data-field="exteriorWindow" ${room.exteriorWindow ? 'checked' : ''} />
+                Exterior Window
+              </label>
+              <span class="minw-wrap">
+                Min W
+                <input type="number" min="0.5" max="20" step="0.1" value="${minWidth}" data-field="minWidth" aria-label="Minimum room width" />
+                m
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderAdjacencyEditor();
+    }
+
+    function renderAdjacencyEditor() {
+      if (!currentBrief) return;
+      const rooms = currentBrief.rooms || [];
+      const labelMap = Object.fromEntries(rooms.map(r => [r.id, r.label || r.id]));
+      const adjStatusMap = new Map();
+      if (latestAudit && Array.isArray(latestAudit.adjacencies)) {
+        for (const a of latestAudit.adjacencies) {
+          const key = [a.roomA, a.roomB].sort().join('::');
+          adjStatusMap.set(key, a.satisfied);
+        }
+      }
+
+      const adjs = currentBrief.adjacencies || [];
+      adjChipsEl.innerHTML = adjs.length
+        ? adjs.map(([a, b], idx) => {
+            const key = [a, b].sort().join('::');
+            const status = adjStatusMap.has(key) ? (adjStatusMap.get(key) ? 'ok' : 'miss') : '';
+            return `
+              <span class="adj-chip ${status}">
+                <span>${escapeHtml(labelMap[a] || a)} &harr; ${escapeHtml(labelMap[b] || b)}</span>
+                <button type="button" data-adj-remove="${idx}" title="Remove adjacency">&times;</button>
+              </span>
+            `;
+          }).join('')
+        : '<span style="color:var(--text-muted);font-size:0.74rem;">No required adjacency links</span>';
+
+      const prevA = adjASelect.value;
+      const prevB = adjBSelect.value;
+      const opts = rooms.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.label || r.id)}</option>`).join('');
+      adjASelect.innerHTML = opts;
+      adjBSelect.innerHTML = opts;
+      if (rooms.some(r => r.id === prevA)) adjASelect.value = prevA;
+      if (rooms.some(r => r.id === prevB)) {
+        adjBSelect.value = prevB;
+      } else if (rooms.length > 1) {
+        adjBSelect.value = rooms[1].id;
+      }
+    }
+
+    function scheduleGenerate() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        generate({ preserveZoom: true });
+      }, 180);
+    }
+
+    function setEditorMode(mode) {
+      if (mode === editorMode) return;
+      if (mode === 'program') {
+        try {
+          const parsed = JSON.parse(briefEditor.value);
+          currentBrief = parsed;
+          showError('');
+          renderProgramEditor();
+        } catch (err) {
+          showError(`JSON parse error: ${err.message}`);
+          return;
+        }
+      } else {
+        syncJsonFromBrief();
+      }
+      editorMode = mode;
+      tabProgram.classList.toggle('active', mode === 'program');
+      tabJson.classList.toggle('active', mode === 'json');
+      programWrap.classList.toggle('hidden', mode !== 'program');
+      jsonWrap.classList.toggle('visible', mode === 'json');
+    }
+
+    function parseSvgViewBox(svgEl) {
+      const raw = svgEl.getAttribute('viewBox');
+      if (!raw) return null;
+      const nums = raw.trim().split(/[\s,]+/).map(Number);
+      if (nums.length !== 4 || nums.some(Number.isNaN)) return null;
+      return { x: nums[0], y: nums[1], w: nums[2], h: nums[3] };
+    }
+
+    function applyViewBox() {
+      const svg = svgContainer.querySelector('svg');
+      if (!svg || !currentViewBox || !baseViewBox) return;
+      svg.setAttribute(
+        'viewBox',
+        `${currentViewBox.x.toFixed(4)} ${currentViewBox.y.toFixed(4)} ${currentViewBox.w.toFixed(4)} ${currentViewBox.h.toFixed(4)}`
+      );
+      const pct = Math.round((baseViewBox.w / currentViewBox.w) * 100);
+      zoomReadout.textContent = `${pct}%`;
+    }
+
+    function fitToView() {
+      if (!baseViewBox) return;
+      currentViewBox = { ...baseViewBox };
+      applyViewBox();
+    }
+
+    function zoomAtCenter(factor) {
+      if (!baseViewBox || !currentViewBox) return;
+      const minW = baseViewBox.w / 12;
+      const maxW = baseViewBox.w * 4;
+      const nextW = Math.min(maxW, Math.max(minW, currentViewBox.w * factor));
+      const applied = nextW / currentViewBox.w;
+      const nextH = currentViewBox.h * applied;
+      const cx = currentViewBox.x + currentViewBox.w * 0.5;
+      const cy = currentViewBox.y + currentViewBox.h * 0.5;
+      currentViewBox = {
+        x: cx - nextW * 0.5,
+        y: cy - nextH * 0.5,
+        w: nextW,
+        h: nextH,
+      };
+      applyViewBox();
+    }
+
+    function applyOverlays() {
+      const svg = svgContainer.querySelector('svg');
+      if (!svg) return;
+      for (const [layer, enabled] of Object.entries(overlays)) {
+        svg.querySelectorAll(`[data-layer="${layer}"]`).forEach(el => {
+          el.style.display = enabled ? '' : 'none';
+        });
+      }
+    }
+
+    function renderKpis(audit, candidateMeta) {
+      const areaErr = audit.meanAreaErrorPct;
+      const areaStatus = areaErr <= 5 ? 'status-good' : (areaErr <= 15 ? 'status-warn' : 'status-bad');
+
+      const adjPct = audit.adjacencyTotal > 0
+        ? (audit.adjacencySatisfied / audit.adjacencyTotal) * 100
+        : 100;
+      const adjStatus = adjPct >= 99.9 ? 'status-good' : (adjPct >= 60 ? 'status-warn' : 'status-bad');
+
+      const winPct = audit.exteriorRequired > 0
+        ? (audit.exteriorSatisfied / audit.exteriorRequired) * 100
+        : 100;
+      const winStatus = winPct >= 99.9 ? 'status-good' : (winPct >= 60 ? 'status-warn' : 'status-bad');
+
+      const reach = audit.reachability;
+      let reachPctText = '—';
+      let reachSub = 'Not audited';
+      let reachStatus = '';
+      if (reach) {
+        const rCount = reach.reachableRooms.length;
+        const tot = rCount + reach.unreachableRooms.length;
+        const rPct = tot > 0 ? (rCount / tot) * 100 : 100;
+        reachPctText = `${rPct.toFixed(0)}%`;
+        reachSub = reach.allReachable
+          ? `All ${tot} rooms · ${reach.validDoorwayCount} doors`
+          : `${rCount}/${tot} rooms · ${reach.unreachableRooms.length} isolated`;
+        reachStatus = reach.allReachable ? 'status-good' : 'status-bad';
+      }
+
+      const displayScore = candidateMeta ? candidateMeta.score : audit.compositeScore;
+      const scoreStatus = displayScore >= 85 ? 'status-good' : (displayScore >= 65 ? 'status-warn' : 'status-bad');
+      const scoreSub = candidateMeta
+        ? `BSP #${candidateMeta.rank} · AR ${candidateMeta.meanAspectRatio.toFixed(2)}`
+        : `Composite ${audit.compositeScore.toFixed(1)} · Cov ${(audit.coverageRatio * 100).toFixed(0)}%`;
+
+      const cards = [
+        {
+          label: 'Area Error %',
+          val: `${areaErr.toFixed(1)}%`,
+          sub: `Max ${audit.maxAreaErrorPct.toFixed(1)}% · Cov ${(audit.coverageRatio * 100).toFixed(0)}%`,
+          status: areaStatus,
+        },
+        {
+          label: 'Adjacency %',
+          val: `${adjPct.toFixed(0)}%`,
+          sub: audit.adjacencyTotal > 0 ? `${audit.adjacencySatisfied} / ${audit.adjacencyTotal} pairs` : 'No pairs required',
+          status: adjStatus,
+        },
+        {
+          label: 'Window %',
+          val: `${winPct.toFixed(0)}%`,
+          sub: audit.exteriorRequired > 0 ? `${audit.exteriorSatisfied} / ${audit.exteriorRequired} exterior` : 'None required',
+          status: winStatus,
+        },
+        {
+          label: 'Reachability %',
+          val: reachPctText,
+          sub: reachSub,
+          status: reachStatus,
+        },
+        {
+          label: 'Total Score',
+          val: `${displayScore.toFixed(1)}`,
+          sub: scoreSub,
+          status: scoreStatus,
+        },
+      ];
+
+      kpisEl.innerHTML = cards.map(c => `
+        <div class="kpi-card ${c.status}">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-val">${c.val}</div>
+          <div class="kpi-sub">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderView(svgMarkup, audit, options = {}) {
+      const { preserveZoom = false, candidateMeta = null } = options;
+      latestSvgRaw = svgMarkup;
+      latestAudit = audit;
+
+      const prevBase = baseViewBox;
+      const prevCur = currentViewBox;
+
+      svgContainer.innerHTML = svgMarkup;
+      const svg = svgContainer.querySelector('svg');
+      if (svg) {
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        const parsedVb = parseSvgViewBox(svg);
+        if (parsedVb) {
+          baseViewBox = parsedVb;
+          const sameFootprint = preserveZoom && prevBase && prevCur &&
+            Math.abs(prevBase.w - parsedVb.w) < 1e-3 &&
+            Math.abs(prevBase.h - parsedVb.h) < 1e-3;
+          currentViewBox = sameFootprint ? { ...prevCur } : { ...parsedVb };
+          applyViewBox();
+        }
+      }
+
+      applyOverlays();
+      renderKpis(audit, candidateMeta);
+      renderAuditWarnings(audit);
+
+      auditBody.innerHTML = (audit.rooms || []).map(r => {
+        const winCell = r.exteriorWindowRequired
+          ? `<span class="pill ${r.exteriorWindowOk ? 'pill-ok' : 'pill-miss'}">${r.exteriorWindowOk ? 'OK' : 'MISS'}</span>`
+          : '<span class="pill-na">&mdash;</span>';
+        return `
+          <tr>
+            <td>${escapeHtml(r.label)}</td>
+            <td class="num">${r.targetArea.toFixed(1)}</td>
+            <td class="num">${r.realizedArea.toFixed(1)}</td>
+            <td class="num">${r.areaErrorPct.toFixed(1)}%</td>
+            <td>${winCell}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (editorMode === 'program') {
+        renderAdjacencyEditor();
+      }
+    }
+
+    function renderResult(data, preserveZoom = false) {
+      showError('');
+      latestCandidates = Array.isArray(data.candidates) ? data.candidates.slice(0, 4) : [];
       candidateSelect.innerHTML = latestCandidates.map((c, idx) =>
-        `<option value="${idx}">#${c.rank} (score ${c.score.toFixed(1)}, AR ${c.meanAspectRatio.toFixed(2)})</option>`
+        `<option value="${idx}">#${c.rank} (${c.score.toFixed(1)} pts · AR ${c.meanAspectRatio.toFixed(2)})</option>`
       ).join('');
-      renderView(data.svg, data.audit);
+      syncSolverControls();
+
+      const isBspActive = solverSelect.value === 'bsp' && latestCandidates.length > 0;
+      activeCandidateIdx = isBspActive ? 0 : -1;
+      const activeCandidate = isBspActive ? latestCandidates[0] : null;
+      latestLayout = {
+        solver: data.solver || solverSelect.value,
+        orientation: data.orientation || orientationSelect.value,
+        candidateRank: activeCandidate ? activeCandidate.rank : null,
+        score: activeCandidate ? activeCandidate.score : (data.audit ? data.audit.compositeScore : null),
+        rooms: data.rooms || [],
+        doorways: data.doorways || [],
+      };
+      renderView(data.svg, data.audit, { preserveZoom, candidateMeta: activeCandidate });
+      renderCandidateStrip();
     }
 
     async function loadFixture(name) {
-      const solver = solverSelect.value;
-      const res = await fetch(`/api/fixtures/${encodeURIComponent(name)}?solver=${encodeURIComponent(solver)}`);
-      const data = await res.json();
-      briefEditor.value = JSON.stringify(data.brief, null, 2);
-      orientationSelect.value = 'auto';
-      renderResult(data);
+      try {
+        const solver = solverSelect.value;
+        const res = await fetch(`/api/fixtures/${encodeURIComponent(name)}?solver=${encodeURIComponent(solver)}&topK=4`);
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || 'Failed to load fixture');
+          return;
+        }
+        currentBrief = data.brief;
+        syncJsonFromBrief();
+        orientationSelect.value = 'auto';
+        renderProgramEditor();
+        renderResult(data, false);
+      } catch (err) {
+        showError(err.message);
+      }
     }
 
-    async function generate() {
+    async function generate(options = {}) {
+      const { preserveZoom = false } = options;
       try {
-        const brief = JSON.parse(briefEditor.value);
+        let briefToSend = currentBrief;
+        if (editorMode === 'json') {
+          briefToSend = JSON.parse(briefEditor.value);
+          currentBrief = briefToSend;
+          renderProgramEditor();
+        } else {
+          syncJsonFromBrief();
+        }
+        if (!briefToSend) return;
+
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            brief,
+            brief: briefToSend,
             solver: solverSelect.value,
             orientation: orientationSelect.value,
+            topK: 4,
           }),
         });
         const data = await res.json();
         if (!res.ok) {
-          errorBox.textContent = data.error || 'Generation failed';
+          showError(data.error || 'Generation failed');
           return;
         }
-        renderResult(data);
+        renderResult(data, preserveZoom);
       } catch (err) {
-        errorBox.textContent = err.message;
+        showError(err.message);
       }
     }
 
-    async function init() {
-      const res = await fetch('/api/fixtures');
-      const { fixtures } = await res.json();
-      fixtureSelect.innerHTML = fixtures.map(f => `<option value="${f}">${f}</option>`).join('');
-      if (fixtures.length) await loadFixture(fixtures[0]);
+    // Program Editor Event Handlers
+    briefNameInput.addEventListener('input', () => {
+      if (!currentBrief) return;
+      currentBrief.name = briefNameInput.value;
+      syncJsonFromBrief();
+    });
+
+    function updateRectangularFootprint() {
+      if (!currentBrief) return;
+      const w = parseFloat(footprintWInput.value);
+      const h = parseFloat(footprintHInput.value);
+      if (!(w > 0 && h > 0)) return;
+      const rect = detectAxisRect(currentBrief.boundary);
+      const ox = rect ? rect.minX : 0;
+      const oy = rect ? rect.minY : 0;
+      currentBrief.boundary = [
+        [ox, oy],
+        [Number((ox + w).toFixed(3)), oy],
+        [Number((ox + w).toFixed(3)), Number((oy + h).toFixed(3))],
+        [ox, Number((oy + h).toFixed(3))],
+      ];
+      updateAreaBalance();
+      syncJsonFromBrief();
+      scheduleGenerate();
     }
 
-    fixtureSelect.addEventListener('change', e => loadFixture(e.target.value));
-    solverSelect.addEventListener('change', generate);
-    orientationSelect.addEventListener('change', generate);
-    candidateSelect.addEventListener('change', e => {
-      const idx = Number(e.target.value);
-      const cand = latestCandidates[idx];
-      if (cand) renderView(cand.svg, cand.audit);
+    footprintWInput.addEventListener('change', updateRectangularFootprint);
+    footprintHInput.addEventListener('change', updateRectangularFootprint);
+
+    roomsListEl.addEventListener('input', e => {
+      if (!currentBrief) return;
+      const card = e.target.closest('.room-card');
+      if (!card) return;
+      const idx = Number(card.dataset.idx);
+      const room = currentBrief.rooms[idx];
+      if (!room) return;
+      const field = e.target.dataset.field;
+
+      if (field === 'label') {
+        room.label = e.target.value;
+        syncJsonFromBrief();
+        scheduleGenerate();
+      } else if (field === 'area-range') {
+        const val = parseFloat(e.target.value);
+        if (val > 0) {
+          room.targetArea = val;
+          const numInput = card.querySelector('[data-field="area-num"]');
+          if (numInput) numInput.value = val;
+          updateAreaBalance();
+          syncJsonFromBrief();
+          scheduleGenerate();
+        }
+      } else if (field === 'area-num') {
+        const val = parseFloat(e.target.value);
+        if (val > 0) {
+          room.targetArea = val;
+          const rangeInput = card.querySelector('[data-field="area-range"]');
+          if (rangeInput) {
+            if (val > Number(rangeInput.max)) rangeInput.max = Math.ceil(val * 1.3);
+            rangeInput.value = val;
+          }
+          updateAreaBalance();
+          syncJsonFromBrief();
+          scheduleGenerate();
+        }
+      } else if (field === 'minWidth') {
+        const val = parseFloat(e.target.value);
+        if (val > 0) {
+          room.minWidth = val;
+          syncJsonFromBrief();
+          scheduleGenerate();
+        }
+      }
     });
-    btnGenerate.addEventListener('click', generate);
+
+    roomsListEl.addEventListener('change', e => {
+      if (!currentBrief) return;
+      const card = e.target.closest('.room-card');
+      if (!card) return;
+      const idx = Number(card.dataset.idx);
+      const room = currentBrief.rooms[idx];
+      if (!room) return;
+      const field = e.target.dataset.field;
+
+      if (field === 'type') {
+        room.type = e.target.value;
+        const swatch = card.querySelector('.room-swatch');
+        if (swatch) swatch.style.background = TYPE_SWATCHES[room.type] || TYPE_SWATCHES.generic;
+        syncJsonFromBrief();
+        scheduleGenerate();
+      } else if (field === 'exteriorWindow') {
+        room.exteriorWindow = Boolean(e.target.checked);
+        syncJsonFromBrief();
+        scheduleGenerate();
+      } else if (field === 'label') {
+        renderAdjacencyEditor();
+      }
+    });
+
+    roomsListEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-action="remove"]');
+      if (!btn || !currentBrief || currentBrief.rooms.length <= 1) return;
+      const card = btn.closest('.room-card');
+      const idx = Number(card.dataset.idx);
+      const [removed] = currentBrief.rooms.splice(idx, 1);
+      if (removed) {
+        currentBrief.adjacencies = (currentBrief.adjacencies || []).filter(
+          ([a, b]) => a !== removed.id && b !== removed.id
+        );
+      }
+      renderProgramEditor();
+      syncJsonFromBrief();
+      generate({ preserveZoom: true });
+    });
+
+    btnAddRoom.addEventListener('click', () => {
+      if (!currentBrief) return;
+      const existingIds = new Set(currentBrief.rooms.map(r => r.id));
+      let n = currentBrief.rooms.length + 1;
+      while (existingIds.has(`room_${n}`)) n += 1;
+      currentBrief.rooms.push({
+        id: `room_${n}`,
+        label: `Room ${n}`,
+        type: 'study',
+        targetArea: 8.0,
+        exteriorWindow: true,
+        minWidth: 1.8,
+      });
+      renderProgramEditor();
+      syncJsonFromBrief();
+      generate({ preserveZoom: true });
+    });
+
+    adjChipsEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-adj-remove]');
+      if (!btn || !currentBrief) return;
+      const idx = Number(btn.dataset.adjRemove);
+      currentBrief.adjacencies.splice(idx, 1);
+      renderAdjacencyEditor();
+      syncJsonFromBrief();
+      generate({ preserveZoom: true });
+    });
+
+    btnAddAdj.addEventListener('click', () => {
+      if (!currentBrief) return;
+      const a = adjASelect.value;
+      const b = adjBSelect.value;
+      if (!a || !b || a === b) {
+        showError('Select two distinct rooms to add an adjacency link.');
+        return;
+      }
+      const adjs = currentBrief.adjacencies || (currentBrief.adjacencies = []);
+      const exists = adjs.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+      if (exists) {
+        showError('That adjacency pair is already defined.');
+        return;
+      }
+      adjs.push([a, b]);
+      showError('');
+      renderAdjacencyEditor();
+      syncJsonFromBrief();
+      generate({ preserveZoom: true });
+    });
+
+    // Mode Toggle & JSON Actions
+    tabProgram.addEventListener('click', () => setEditorMode('program'));
+    tabJson.addEventListener('click', () => setEditorMode('json'));
+
+    btnFormatJson.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(briefEditor.value);
+        briefEditor.value = JSON.stringify(parsed, null, 2);
+        showError('');
+      } catch (err) {
+        showError(`JSON parse error: ${err.message}`);
+      }
+    });
+
+    btnApplyJson.addEventListener('click', () => generate({ preserveZoom: false }));
+
+    // Top Header Controls
+    fixtureSelect.addEventListener('change', e => loadFixture(e.target.value));
+    solverSelect.addEventListener('change', () => {
+      syncSolverControls();
+      generate({ preserveZoom: true });
+    });
+    orientationSelect.addEventListener('change', () => generate({ preserveZoom: true }));
+    candidateSelect.addEventListener('change', e => {
+      selectCandidate(Number(e.target.value), true);
+    });
+
+    candidateStripEl.addEventListener('click', e => {
+      const card = e.target.closest('[data-cand-idx]');
+      if (!card) return;
+      selectCandidate(Number(card.dataset.candIdx), true);
+    });
+
+    btnSaveBrief.addEventListener('click', async () => {
+      try {
+        let briefToSave = currentBrief;
+        if (editorMode === 'json') {
+          briefToSave = JSON.parse(briefEditor.value);
+          currentBrief = briefToSave;
+          renderProgramEditor();
+        }
+        if (!briefToSave) return;
+        const res = await fetch('/api/briefs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brief: briefToSave }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || 'Failed to save brief');
+          return;
+        }
+        if (Array.isArray(data.fixtures)) {
+          fixtureSelect.innerHTML = data.fixtures
+            .map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
+            .join('');
+          if (data.filename) fixtureSelect.value = data.filename;
+        }
+        showError('');
+        showStatus(`Saved ${data.filename}`);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+    btnGenerate.addEventListener('click', () => generate({ preserveZoom: true }));
+
+    // Overlay Toggles
+    for (const [layer, btn] of Object.entries(overlayButtons)) {
+      btn.addEventListener('click', () => {
+        overlays[layer] = !overlays[layer];
+        btn.classList.toggle('active', overlays[layer]);
+        btn.setAttribute('aria-pressed', String(overlays[layer]));
+        applyOverlays();
+      });
+    }
+
+    // Interactive SVG Zoom & Pan
+    svgContainer.addEventListener('wheel', e => {
+      const svg = svgContainer.querySelector('svg');
+      if (!svg || !baseViewBox || !currentViewBox) return;
+      e.preventDefault();
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const worldPt = pt.matrixTransform(ctm.inverse());
+
+      const rawFactor = e.deltaY < 0 ? 0.86 : 1.16;
+      const minW = baseViewBox.w / 12;
+      const maxW = baseViewBox.w * 4;
+      const nextW = Math.min(maxW, Math.max(minW, currentViewBox.w * rawFactor));
+      const applied = nextW / currentViewBox.w;
+      const nextH = currentViewBox.h * applied;
+
+      currentViewBox = {
+        x: worldPt.x - (worldPt.x - currentViewBox.x) * applied,
+        y: worldPt.y - (worldPt.y - currentViewBox.y) * applied,
+        w: nextW,
+        h: nextH,
+      };
+      applyViewBox();
+    }, { passive: false });
+
+    svgContainer.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const svg = svgContainer.querySelector('svg');
+      if (!svg || !currentViewBox) return;
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+
+      panState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startViewBox: { ...currentViewBox },
+        invCtm: ctm.inverse(),
+      };
+      svgContainer.setPointerCapture(e.pointerId);
+      svgContainer.classList.add('panning');
+    });
+
+    svgContainer.addEventListener('pointermove', e => {
+      if (!panState || e.pointerId !== panState.pointerId) return;
+      const dxPx = e.clientX - panState.startX;
+      const dyPx = e.clientY - panState.startY;
+      currentViewBox = {
+        x: panState.startViewBox.x - dxPx * panState.invCtm.a,
+        y: panState.startViewBox.y - dyPx * panState.invCtm.d,
+        w: panState.startViewBox.w,
+        h: panState.startViewBox.h,
+      };
+      applyViewBox();
+    });
+
+    function endPan(e) {
+      if (!panState || e.pointerId !== panState.pointerId) return;
+      if (svgContainer.hasPointerCapture(e.pointerId)) {
+        svgContainer.releasePointerCapture(e.pointerId);
+      }
+      panState = null;
+      svgContainer.classList.remove('panning');
+    }
+
+    svgContainer.addEventListener('pointerup', endPan);
+    svgContainer.addEventListener('pointercancel', endPan);
+    svgContainer.addEventListener('dblclick', fitToView);
+
+    btnZoomIn.addEventListener('click', () => zoomAtCenter(0.8));
+    btnZoomOut.addEventListener('click', () => zoomAtCenter(1.25));
+    btnFit.addEventListener('click', fitToView);
+
+    function triggerFileDownload(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function briefFileSlug() {
+      return (currentBrief?.name || 'floor-plan')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'floor-plan';
+    }
+
+    btnExportSvg.addEventListener('click', () => {
+      if (!latestSvgRaw) return;
+      triggerFileDownload(latestSvgRaw, 'image/svg+xml;charset=utf-8', `${briefFileSlug()}.svg`);
+    });
+
+    btnExportJson.addEventListener('click', () => {
+      if (!currentBrief || !latestAudit) return;
+      const bundle = {
+        brief: currentBrief,
+        layout: latestLayout,
+        audit: latestAudit,
+      };
+      triggerFileDownload(
+        JSON.stringify(bundle, null, 2) + '\n',
+        'application/json;charset=utf-8',
+        `${briefFileSlug()}-layout.json`,
+      );
+    });
+
+    async function init() {
+      syncSolverControls();
+      try {
+        const res = await fetch('/api/fixtures');
+        const { fixtures } = await res.json();
+        fixtureSelect.innerHTML = fixtures.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+        if (fixtures.length) await loadFixture(fixtures[0]);
+      } catch (err) {
+        showError(`Failed to initialize fixtures: ${err.message}`);
+      }
+    }
+
     init();
   </script>
 </body>

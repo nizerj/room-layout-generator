@@ -32,7 +32,7 @@ FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
 
 def test_bsp_exact_coverage_zero_overlap_and_zero_area_error():
-    for fixture_path in sorted(FIXTURES.glob("*.json")):
+    for fixture_path in sorted(p for p in FIXTURES.glob("*.json") if not p.name.startswith("user_")):
         brief = load_brief(fixture_path)
         best = solve_bsp(brief, num_starts=24)
 
@@ -40,8 +40,14 @@ def test_bsp_exact_coverage_zero_overlap_and_zero_area_error():
         assert best.layout.orientation_used == "bsp"
         assert len(best.layout.placed_rooms) == len(brief.rooms)
         assert best.audit.total_overlap_area == pytest.approx(0.0, abs=1e-6)
-        assert best.audit.coverage_ratio == pytest.approx(1.0, abs=1e-6)
-        assert best.audit.mean_area_error_pct == pytest.approx(0.0, abs=1e-4)
+        if brief.is_rectangular:
+            assert best.audit.coverage_ratio == pytest.approx(1.0, abs=1e-6)
+            assert best.audit.mean_area_error_pct == pytest.approx(0.0, abs=1e-4)
+        else:
+            assert best.audit.bounding_box_fallback is True
+            assert best.audit.coverage_ratio == pytest.approx(
+                brief.bounding_box_area / brief.boundary_area, abs=1e-6
+            )
         assert best.audit.exterior_satisfied_count == best.audit.exterior_required_count
         assert best.audit.reachability is not None
         assert best.audit.reachability.all_reachable is True

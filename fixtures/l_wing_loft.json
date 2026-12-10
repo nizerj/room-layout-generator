@@ -1,0 +1,20 @@
+{
+  "name": "L-Wing Urban Loft (76.5 m²)",
+  "boundary": [[0, 0], [11.0, 0], [11.0, 4.5], [6.0, 4.5], [6.0, 9.0], [0, 9.0]],
+  "doorOverlapMin": 0.85,
+  "rooms": [
+    { "id": "loft", "label": "Main Loft Living", "type": "living", "targetArea": 26.0, "exteriorWindow": true, "minWidth": 3.5 },
+    { "id": "kitchen", "label": "Galley Kitchen", "type": "kitchen", "targetArea": 11.0, "exteriorWindow": true, "minWidth": 2.2 },
+    { "id": "study", "label": "Wing Study", "type": "study", "targetArea": 12.5, "exteriorWindow": true, "minWidth": 2.4 },
+    { "id": "bedroom", "label": "Loft Bedroom", "type": "bedroom", "targetArea": 15.0, "exteriorWindow": true, "minWidth": 2.8 },
+    { "id": "bath", "label": "Bathroom", "type": "bathroom", "targetArea": 6.0, "exteriorWindow": false, "minWidth": 1.8 },
+    { "id": "entry", "label": "Entry Gallery", "type": "hallway", "targetArea": 6.0, "exteriorWindow": false, "minWidth": 1.4 }
+  ],
+  "adjacencies": [
+    ["loft", "kitchen"],
+    ["loft", "entry"],
+    ["loft", "study"],
+    ["bedroom", "entry"],
+    ["bath", "entry"]
+  ]
+}

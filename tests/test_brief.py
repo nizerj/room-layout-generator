@@ -7,8 +7,8 @@ FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
 
 def test_load_all_fixture_briefs():
-    files = sorted(FIXTURES.glob("*.json"))
-    assert len(files) == 3
+    files = sorted(p for p in FIXTURES.glob("*.json") if not p.name.startswith("user_"))
+    assert len(files) == 5
     for f in files:
         brief = load_brief(f)
         assert brief.boundary_area > 0

@@ -50,6 +50,18 @@ class DesignBrief:
         return min(xs), min(ys), max(xs), max(ys)
 
     @property
+    def bounding_box_area(self) -> float:
+        min_x, min_y, max_x, max_y = self.bounding_box
+        return max(0.0, max_x - min_x) * max(0.0, max_y - min_y)
+
+    @property
+    def is_rectangular(self) -> bool:
+        bbox_area = self.bounding_box_area
+        if bbox_area <= 1e-6:
+            return False
+        return abs(self.boundary_area - bbox_area) <= 1e-4 * max(1.0, bbox_area)
+
+    @property
     def total_target_area(self) -> float:
         return sum(r.target_area for r in self.rooms)
 

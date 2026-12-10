@@ -326,6 +326,9 @@ class AuditReport:
     coverage_ratio: float
     composite_score: float
     reachability: ReachabilityAudit | None = None
+    non_rectangular_boundary: bool = False
+    bounding_box_fallback: bool = False
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
         payload = {
@@ -338,6 +341,9 @@ class AuditReport:
             "totalOverlapArea": round(self.total_overlap_area, 6),
             "coverageRatio": round(self.coverage_ratio, 4),
             "compositeScore": round(self.composite_score, 2),
+            "nonRectangularBoundary": self.non_rectangular_boundary,
+            "boundingBoxFallback": self.bounding_box_fallback,
+            "warnings": list(self.warnings),
             "rooms": [
                 {
                     "id": r.id,
@@ -438,6 +444,17 @@ def audit_layout(
     composite = max(0.0, (0.4 * adj_score + 0.3 * ext_score + 0.3 * area_score - overlap_penalty) * 100.0)
     reachability = audit_reachability(brief, layout, doorways=doorways)
 
+    non_rectangular = not brief.is_rectangular
+    warnings: list[str] = []
+    if non_rectangular:
+        min_x, min_y, max_x, max_y = bbox
+        warnings.append(
+            f"Non-rectangular boundary polygon is not yet supported by the solver; "
+            f"partitioned using its axis-aligned bounding box "
+            f"({max_x - min_x:.1f} x {max_y - min_y:.1f} m, {brief.bounding_box_area:.1f} m² "
+            f"vs {brief.boundary_area:.1f} m² polygon area)."
+        )
+
     return AuditReport(
         room_audits=room_audits,
         adjacency_audits=adj_audits,
@@ -451,4 +468,7 @@ def audit_layout(
         coverage_ratio=coverage,
         composite_score=composite,
         reachability=reachability,
+        non_rectangular_boundary=non_rectangular,
+        bounding_box_fallback=non_rectangular,
+        warnings=tuple(warnings),
     )

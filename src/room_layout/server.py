@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +21,8 @@ WEB_DIR = PACKAGE_DIR / "web"
 ROOT_DIR = PACKAGE_DIR.parent.parent
 FIXTURES_DIR = ROOT_DIR / "fixtures"
 
+DEFAULT_TOP_K = 4
+
 
 def list_fixtures() -> list[str]:
     if not FIXTURES_DIR.exists():
@@ -27,11 +30,31 @@ def list_fixtures() -> list[str]:
     return sorted(p.name for p in FIXTURES_DIR.iterdir() if p.is_file() and p.suffix == ".json")
 
 
+def _sanitize_user_brief_filename(raw_name: str) -> str:
+    stem = Path(raw_name).name
+    if stem.lower().endswith(".json"):
+        stem = stem[:-5]
+    if stem.lower().startswith("user_"):
+        stem = stem[5:]
+    slug = re.sub(r"[^a-z0-9]+", "_", stem.lower()).strip("_")
+    slug = slug[:48].strip("_") or "brief"
+    return f"user_{slug}.json"
+
+
+def save_user_brief(brief_data: dict, filename: str | None = None) -> tuple[str, Path]:
+    brief = parse_brief(brief_data)
+    target_name = _sanitize_user_brief_filename(filename or brief.name)
+    FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
+    target_path = FIXTURES_DIR / target_name
+    target_path.write_text(json.dumps(brief_data, indent=2) + "\n", encoding="utf-8")
+    return target_name, target_path
+
+
 def synthesize_payload(
     data: dict,
     orientation: str = "auto",
     solver: str = "strip_v0",
-    top_k: int = 5,
+    top_k: int = DEFAULT_TOP_K,
     num_starts: int = 32,
 ) -> dict:
     if solver not in {"strip_v0", "strip", "bsp"}:
@@ -108,6 +131,14 @@ class RoomLayoutHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_json_body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length).decode("utf-8")
+        body = json.loads(raw)
+        if not isinstance(body, dict):
+            raise BriefValidationError("Request body must be a JSON object.")
+        return body
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         if parsed.path == "/":
@@ -129,7 +160,7 @@ class RoomLayoutHandler(BaseHTTPRequestHandler):
             try:
                 solver = query.get("solver", ["strip_v0"])[0]
                 orientation = query.get("orientation", ["auto"])[0]
-                top_k = int(query.get("topK", ["5"])[0])
+                top_k = int(query.get("topK", [str(DEFAULT_TOP_K)])[0])
                 brief_data = json.loads(fpath.read_text(encoding="utf-8"))
                 result = synthesize_payload(
                     brief_data,
@@ -147,31 +178,47 @@ class RoomLayoutHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
-        if parsed.path != "/api/generate":
-            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+        if parsed.path == "/api/generate":
+            try:
+                body = self._read_json_body()
+                brief_data = body.get("brief", body)
+                orientation = body.get("orientation", "auto")
+                solver = body.get("solver", "strip_v0")
+                top_k = int(body.get("topK", DEFAULT_TOP_K))
+                num_starts = int(body.get("numStarts", 32))
+                result = synthesize_payload(
+                    brief_data,
+                    orientation=orientation,
+                    solver=solver,
+                    top_k=top_k,
+                    num_starts=num_starts,
+                )
+                self._send_json(HTTPStatus.OK, result)
+            except (json.JSONDecodeError, BriefValidationError, ValueError, TypeError) as exc:
+                self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
             return
 
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(length).decode("utf-8")
-        try:
-            body = json.loads(raw)
-            if not isinstance(body, dict):
-                raise BriefValidationError("Request body must be a JSON object.")
-            brief_data = body.get("brief", body)
-            orientation = body.get("orientation", "auto")
-            solver = body.get("solver", "strip_v0")
-            top_k = int(body.get("topK", 5))
-            num_starts = int(body.get("numStarts", 32))
-            result = synthesize_payload(
-                brief_data,
-                orientation=orientation,
-                solver=solver,
-                top_k=top_k,
-                num_starts=num_starts,
-            )
-            self._send_json(HTTPStatus.OK, result)
-        except (json.JSONDecodeError, BriefValidationError, ValueError, TypeError) as exc:
-            self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+        if parsed.path == "/api/briefs":
+            try:
+                body = self._read_json_body()
+                brief_data = body.get("brief", body)
+                raw_filename = body.get("filename") if "brief" in body else None
+                if raw_filename is not None and not isinstance(raw_filename, str):
+                    raise BriefValidationError("'filename' must be a string when provided.")
+                saved_name, _ = save_user_brief(brief_data, filename=raw_filename)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "saved": True,
+                        "filename": saved_name,
+                        "fixtures": list_fixtures(),
+                    },
+                )
+            except (json.JSONDecodeError, BriefValidationError, ValueError, TypeError) as exc:
+                self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+            return
+
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
 
 def create_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
