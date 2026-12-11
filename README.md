@@ -24,16 +24,3 @@ Run the test suite:
 ```bash
 pytest
 ```
-
-## Remaining Work (8+ Hour C2 Roadmap)
-
-1. **Constrained Rectilinear Space-Planning Solver**: Replace greedy strip-slicing v0 with a branch-and-bound / simulated-annealing slicing-tree or MIP solver supporting non-rectangular rectilinear outer polygons (L/U/T-shapes) and automatic corridor/hallway synthesis.
-2. **Hard Constraint Satisfaction**: Guarantee 100% adjacency graph reachability, required exterior-window edge contact, minimum aspect ratios, and door-clearance widths without manual tuning.
-3. **Zero Overlap & Zero Waste Packing**: Enforce exact rectilinear tiling of the input boundary polygon with zero gaps and zero overlaps.
-4. **Vector PDF Blueprint Export**: Generate multi-layer vector PDF outputs with architectural line weights, dimension chains, and constraint-audit summary tables.
-
-### Done When Benchmarks
-
-- Achieves 100% satisfaction of all required adjacency pairs and exterior-window flags across 500 synthetic design briefs (including L-shaped and courtyard outer polygons).
-- Keeps realized room areas within 5% of target areas with zero room overlaps and zero wasted/uncovered area.
-- Exports valid vector PDF floor plans passing `qpdf --check` across the benchmark suite.
